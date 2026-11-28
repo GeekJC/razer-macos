@@ -10,6 +10,7 @@
     "dist": "yarn compile && electron-builder",
     "dist:dir": "yarn dist --dir -c.compression=store -c.mac.identity=null",
     "rebuild": "node-gyp rebuild",
+    "rebuild:electron": "npx --yes node-gyp@11.4.0 rebuild --target=11.5.0 --arch=arm64 --dist-url=https://electronjs.org/headers -- -Dopenssl_fips=",
     "clean": "node-gyp clean",
     "prettier:js": "prettier --write \"src/{main,renderer}/**/*.{js,jsx}\""
   },
@@ -59,12 +60,11 @@
   "build": {
     "appId": "com.electron.razer-macos",
     "productName": "Razer macOS",
-    "nodeGypRebuild": true,
+    "nodeGypRebuild": false,
     "directories": {
       "output": "dist",
       "buildResources": "resources"
     },
-    "afterSign": "electron-builder-notarize",
     "mac": {
       "category": "public.app-category.developer-tools",
       "icon": "icon.icns",
@@ -77,8 +77,13 @@
             "universal"
           ]
         }
-      ]
-    }
+      ],
+      "identity": null
+    },
+    "npmRebuild": false,
+    "asarUnpack": [
+      "node_modules/iohook/**"
+    ]
   },
   "iohook": {
     "targets": [

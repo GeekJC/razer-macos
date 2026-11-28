@@ -77,6 +77,8 @@ function getFeatureMenuFor(application, device, feature) {
       return getFeatureRipple(application, device, feature);
     case FeatureIdentifier.WHEEL:
       return getFeatureWheel(application, device, feature);
+    case FeatureIdentifier.LAYERED:
+      return getFeatureLayered(application, device, feature);
     case FeatureIdentifier.OLD_MOUSE_EFFECTS:
       return getFeatureOldMouseEffect(application, device, feature);
     case FeatureIdentifier.MOUSE_BRIGHTNESS:
@@ -254,6 +256,78 @@ function getFeatureWheel(application, device, feature) {
       singleItem('Slow Speed', 3),
       singleItem('Medium Speed', 2),
       singleItem('Fast Speed', 1),
+    ],
+  };
+}
+
+function getFeatureLayered(application, device, feature) {
+  if (feature.configuration == null || feature.configuration.rows === -1 || feature.configuration.cols === -1) {
+    return {
+      // device missing rows, cols config
+      label: 'Layered effects',
+      enabled: false,
+    };
+  }
+
+  const primaryColor = device.settings.customColor1.rgb;
+  const secondaryColor = device.settings.customColor2 != null
+    ? device.settings.customColor2.rgb
+    : device.settings.customColor1.rgb;
+
+  const colorArray = (color) => [color.r, color.g, color.b];
+
+  const layeredItem = (label, layers) => {
+    return {
+      label: label,
+      submenu: [
+        {
+          label: 'Slow',
+          click() {
+            device.setLayeredEffect(feature.configuration, {
+              layers: layers,
+              speed: 'slow',
+              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
+              accentColor: colorArray(secondaryColor),
+            });
+          },
+        },
+        {
+          label: 'Medium',
+          click() {
+            device.setLayeredEffect(feature.configuration, {
+              layers: layers,
+              speed: 'medium',
+              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
+              accentColor: colorArray(secondaryColor),
+            });
+          },
+        },
+        {
+          label: 'Fast',
+          click() {
+            device.setLayeredEffect(feature.configuration, {
+              layers: layers,
+              speed: 'fast',
+              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
+              accentColor: colorArray(secondaryColor),
+            });
+          },
+        },
+      ],
+    };
+  };
+
+  return {
+    label: 'Layered effects',
+    submenu: [
+      layeredItem('Starlight + Reactive + Ripple', ['starlight', 'reactive', 'ripple']),
+      layeredItem('Starlight + Reactive', ['starlight', 'reactive']),
+      layeredItem('Starlight + Ripple', ['starlight', 'ripple']),
+      { type: 'separator' },
+      {
+        label: 'Uses custom color 1 (starlight) and 2 (reactive/ripple)',
+        enabled: false,
+      },
     ],
   };
 }

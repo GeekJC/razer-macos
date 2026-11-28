@@ -274,3 +274,65 @@ Builds on work done by these amazing projects:
 - [openrazer](https://github.com/openrazer/openrazer)
 - [osx-razer-blade](https://github.com/kprinssu/osx-razer-blade)
 - [osx-razer-led](https://github.com/dylanparker/osx-razer-led)
+
+---
+
+## Layered effects (custom fork)
+
+This fork adds a software compositing engine so multiple lighting effects can run
+on top of each other. The keyboard firmware only supports one hardware effect at
+a time, so the app renders every layer itself and sends complete frames to the
+keyboard at ~25fps.
+
+Available from the tray menu under **Layered effects**:
+
+- **Starlight + Reactive + Ripple**
+- **Starlight + Reactive**
+- **Starlight + Ripple**
+
+Each combination can run at slow, medium or fast speed.
+
+### Colors
+
+- **Custom color 1** is used for the starlight layer.
+- **Custom color 2** (secondary custom color) is used for the reactive flash and
+  the ripple rings.
+
+Set both colors in the device window before selecting a layered effect.
+
+### Requirements
+
+Global key events are read with `iohook`, which needs accessibility access.
+The first time a layered effect is started macOS will ask for permission; allow
+"Razer macOS" under **System Settings → Privacy & Security → Accessibility** and
+select the effect again.
+
+### Notes
+
+- Layered effects are rendered in software, so they stop when the app quits.
+  Hardware effects (starlight, reactive, etc.) are still stored on the keyboard.
+- USB writes are the bottleneck (one control transfer per matrix row). The
+  render loop uses a write budget and refreshes rows round-robin to keep the
+  main process responsive.
+- For the Razer Ornata V2 the matrix writes use a fire-and-forget path which
+  halves the time each row takes (no response round-trip). Other keyboards keep
+  the original protocol implementation.
+- The matrix dimensions come from the `layered` entry in `src/devices/*.json`.
+  If a device has no `layered` entry, the `ripple` dimensions are reused.
+
+### Building
+
+```bash
+# Node 20 is recommended for the Electron 11 toolchain
+nvm use 20
+
+# native driver (Electron 11 headers)
+npx node-gyp@11.4.0 rebuild --target=11.5.0 --arch=arm64 \
+  --dist-url=https://electronjs.org/headers -- -Dopenssl_fips=
+
+# iohook prebuilds for electron-v85 must exist in node_modules/iohook/builds
+NODE_OPTIONS=--openssl-legacy-provider yarn compile
+NODE_OPTIONS=--openssl-legacy-provider node_modules/.bin/electron-builder --dir
+```
+
+The packaged app is written to `dist/mac-arm64/Razer macOS.app`.

@@ -8,6 +8,7 @@ import { RazerDeviceHeadphone } from './device/razerdeviceheadphone';
 import { RazerDeviceAccessory } from './device/razerdeviceaccessory';
 import { RazerDevice } from './device/razerdevice';
 import { FeatureHelper } from './feature/featurehelper';
+import { FeatureIdentifier } from './feature/featureidentifier';
 import { RazerDeviceType } from './device/razerdevicetype';
 
 /**
@@ -145,6 +146,17 @@ export class RazerDeviceManager {
           feature.configuration = Object.assign(feature.configuration, overriddenFeatureConfig);
         }
       });
+    }
+
+    /// Reuse the ripple matrix dimensions for layered effects if the device
+    /// does not define its own layered configuration. Both effects render
+    /// frames over the same matrix.
+    const layeredFeature = razerDeviceProperties.features.find(feature => feature.featureIdentifier === FeatureIdentifier.LAYERED);
+    if (layeredFeature != null && (layeredFeature.configuration == null || layeredFeature.configuration.rows === -1 || layeredFeature.configuration.cols === -1)) {
+      const rippleFeature = razerDeviceProperties.features.find(feature => feature.featureIdentifier === FeatureIdentifier.RIPPLE);
+      if (rippleFeature != null && rippleFeature.configuration != null && rippleFeature.configuration.rows > 0) {
+        layeredFeature.configuration = Object.assign({}, rippleFeature.configuration);
+      }
     }
 
     return new device(this.addon, this.settingsManager, this.stateManager, razerDeviceProperties);

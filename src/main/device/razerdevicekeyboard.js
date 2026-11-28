@@ -1,12 +1,14 @@
 import { RazerDevice } from './razerdevice';
 import { RazerAnimationRipple } from '../animation/animationripple';
 import { RazerAnimationWheel } from '../animation/animationwheel';
+import { RazerAnimationLayered } from '../animation/animationlayered';
 
 export class RazerDeviceKeyboard extends RazerDevice {
   constructor(addon, settingsManager, stateManager, razerProperties) {
     super(addon, settingsManager, stateManager, razerProperties);
     this.rippleAnimation = null;
     this.wheelAnimation = null;
+    this.layeredAnimation = null;
   }
 
   async init() {
@@ -22,7 +24,7 @@ export class RazerDeviceKeyboard extends RazerDevice {
   }
 
   getSerializeIgnoredProperties() {
-    return super.getSerializeIgnoredProperties().concat(['rippleAnimation', 'wheelAnimation']);
+    return super.getSerializeIgnoredProperties().concat(['rippleAnimation', 'wheelAnimation', 'layeredAnimation']);
   }
 
   getState() {
@@ -43,6 +45,9 @@ export class RazerDeviceKeyboard extends RazerDevice {
     }
     if(this.wheelAnimation != null) {
       this.wheelAnimation.destroy();
+    }
+    if(this.layeredAnimation != null) {
+      this.layeredAnimation.destroy();
     }
   }
 
@@ -108,6 +113,9 @@ export class RazerDeviceKeyboard extends RazerDevice {
     if(this.wheelAnimation != null) {
       this.wheelAnimation.stop();
     }
+    if(this.layeredAnimation != null) {
+      this.layeredAnimation.stop();
+    }
   }
 
   setRippleEffect(featureConfiguration, color, backgroundColor) {
@@ -122,6 +130,13 @@ export class RazerDeviceKeyboard extends RazerDevice {
     this.stopAnimations();
     this.wheelAnimation = new RazerAnimationWheel(this, featureConfiguration, speed);
     this.wheelAnimation.start();
+  }
+
+  setLayeredEffect(featureConfiguration, options) {
+    this.setModeState('layered', [featureConfiguration, options]);
+    this.stopAnimations();
+    this.layeredAnimation = new RazerAnimationLayered(this, featureConfiguration, options);
+    this.layeredAnimation.start();
   }
 
   setCustomFrame(frame) {
