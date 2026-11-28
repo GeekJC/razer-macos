@@ -1,5 +1,6 @@
 import { FeatureIdentifier } from '../feature/featureidentifier';
 import { RazerDeviceType } from '../device/razerdevicetype';
+import { KEY_MAPPING_6X22 } from '../animation/keymapping';
 
 export function getDeviceMenuFor(application, razerDevice) {
   let deviceMenu = [
@@ -276,56 +277,78 @@ function getFeatureLayered(application, device, feature) {
 
   const colorArray = (color) => [color.r, color.g, color.b];
 
-  const layeredItem = (label, layers) => {
+  const speeds = ['slow', 'medium', 'fast'];
+  const speedLabel = (speed) => speed.charAt(0).toUpperCase() + speed.slice(1);
+
+  const layeredItem = (label, options) => {
     return {
       label: label,
-      submenu: [
-        {
-          label: 'Slow',
-          click() {
-            device.setLayeredEffect(feature.configuration, {
-              layers: layers,
-              speed: 'slow',
-              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
-              accentColor: colorArray(secondaryColor),
-            });
-          },
+      submenu: speeds.map(speed => ({
+        label: speedLabel(speed),
+        click() {
+          device.setLayeredEffect(feature.configuration, Object.assign({ speed: speed }, options));
         },
-        {
-          label: 'Medium',
-          click() {
-            device.setLayeredEffect(feature.configuration, {
-              layers: layers,
-              speed: 'medium',
-              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
-              accentColor: colorArray(secondaryColor),
-            });
-          },
-        },
-        {
-          label: 'Fast',
-          click() {
-            device.setLayeredEffect(feature.configuration, {
-              layers: layers,
-              speed: 'fast',
-              starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
-              accentColor: colorArray(secondaryColor),
-            });
-          },
-        },
-      ],
+      })),
     };
+  };
+
+  const customOptions = {
+    starlightColors: [colorArray(primaryColor), colorArray(secondaryColor)],
+    accentColor: [0xff, 0xff, 0xff],
+    rippleColor: colorArray(secondaryColor),
+  };
+
+  // League of Legends profile: abilities (QWER) in teal, summoner spells (DF)
+  // in gold, on top of a violet breathing base and icy starlight.
+  const highlightFor = (keycode, color) => {
+    const position = KEY_MAPPING_6X22[keycode];
+    return position == null ? null : { row: position[0], col: position[1], color: color };
+  };
+  const lolHighlights = []
+    .concat([16, 17, 18, 19].map(keycode => highlightFor(keycode, [0x00, 0xff, 0xaa])))
+    .concat([32, 33].map(keycode => highlightFor(keycode, [0xff, 0xbe, 0x00])))
+    .filter(highlight => highlight != null);
+
+  const chromaOptions = Object.assign({}, customOptions, {
+    layers: ['breathing', 'starlight', 'reactive', 'ripple'],
+    breathingColor: colorArray(primaryColor),
+    breathingMin: 0.08,
+    breathingMax: 0.34,
+  });
+
+  const lolOptions = {
+    layers: ['breathing', 'starlight', 'reactive', 'ripple', 'highlights'],
+    starlightColors: [[0x78, 0xdc, 0xff], [0xbe, 0x5a, 0xff]],
+    accentColor: [0xff, 0xff, 0xff],
+    rippleColor: [0x78, 0x28, 0xff],
+    breathingColor: [0x50, 0x1e, 0x96],
+    breathingMin: 0.1,
+    breathingMax: 0.4,
+    highlights: lolHighlights,
   };
 
   return {
     label: 'Layered effects',
     submenu: [
-      layeredItem('Starlight + Reactive + Ripple', ['starlight', 'reactive', 'ripple']),
-      layeredItem('Starlight + Reactive', ['starlight', 'reactive']),
-      layeredItem('Starlight + Ripple', ['starlight', 'ripple']),
+      layeredItem('Starlight + Reactive + Ripple', Object.assign({}, customOptions, {
+        layers: ['starlight', 'reactive', 'ripple'],
+      })),
+      layeredItem('Starlight + Reactive', Object.assign({}, customOptions, {
+        layers: ['starlight', 'reactive'],
+      })),
+      layeredItem('Starlight + Ripple', Object.assign({}, customOptions, {
+        layers: ['starlight', 'ripple'],
+      })),
+      { type: 'separator' },
+      layeredItem('Chroma: Breathing + Starlight + Reactive + Ripple', chromaOptions),
+      layeredItem('League of Legends (QWERDF)', lolOptions),
       { type: 'separator' },
       {
-        label: 'Uses custom color 1 (starlight) and 2 (reactive/ripple)',
+        label: 'LoL: QWER teal, D/F gold',
+        enabled: false,
+      },
+      {
+        label: 'Other profiles use custom color 1 (starlight/breathing) and 2 (ripple)',
         enabled: false,
       },
     ],

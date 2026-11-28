@@ -23,9 +23,20 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
       speed: 'medium',
       // one or more colors, 'random' picks a random color for every star
       starlightColors: [[0xff, 0xff, 0xff]],
+      // reactive key flash and, unless rippleColor is set, the ripple rings
       accentColor: [0xff, 0xff, 0xff],
+      rippleColor: null,
+      // subtle ambient pulse below the starlight layer
+      breathingColor: [0xff, 0xff, 0xff],
+      breathingMin: 0.0,
+      breathingMax: 0.0,
+      // fixed keys which are always lit, e.g. the LoL QWERDF profile
+      highlights: [],
     };
     this.options = Object.assign({}, defaults, options);
+    if (this.options.rippleColor == null) {
+      this.options.rippleColor = this.options.accentColor;
+    }
 
     this.speed = this.getSpeedConfiguration(this.options.speed);
 
@@ -72,6 +83,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         rippleWidth: 1.8,
         rippleLifeMs: 1900,
         reactiveDecayMs: 450,
+        breathingPeriodMs: 5600,
       },
       medium: {
         starLifeMs: 1700,
@@ -80,6 +92,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         rippleWidth: 2.0,
         rippleLifeMs: 1250,
         reactiveDecayMs: 330,
+        breathingPeriodMs: 4000,
       },
       fast: {
         starLifeMs: 1000,
@@ -88,6 +101,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         rippleWidth: 2.4,
         rippleLifeMs: 900,
         reactiveDecayMs: 240,
+        breathingPeriodMs: 2600,
       },
     };
     return presets[speed] || presets.medium;
@@ -115,6 +129,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     this.nextRow = 0;
     this.forceAllRows = true;
     this.lastTick = Date.now();
+    this.startTime = this.lastTick;
 
     this.unsubscribeKeyListener = addKeyDownListener((event) => this.onKeyDown(event));
 
@@ -165,7 +180,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         row,
         col,
         startTime: now,
-        color: this.options.accentColor,
+        color: this.options.rippleColor,
       });
       // Don't let a stuck key or a very fast typist build up an endless queue.
       if (this.ripples.length > 24) {
@@ -301,6 +316,34 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     this.updateLayers(now);
 
     const matrix = new Float32Array(this.nRows * this.nCols * 3);
+
+    // Breathing layer: ambient pulse below everything else
+    if (this.hasLayer('breathing')) {
+      const elapsed = now - this.startTime;
+      const phase =
+        (Math.sin((elapsed / this.speed.breathingPeriodMs) * Math.PI * 2 - Math.PI / 2) + 1) / 2;
+      const intensity =
+        this.options.breathingMin +
+        (this.options.breathingMax - this.options.breathingMin) * phase;
+
+      if (intensity > 0) {
+        this.keyPositions.forEach(([row, col]) => {
+          this.addToMatrix(matrix, row, col, this.options.breathingColor, intensity);
+        });
+      }
+    }
+
+    // Highlight layer: fixed keys such as the LoL QWERDF profile
+    if (this.hasLayer('highlights')) {
+      this.options.highlights.forEach((highlight, index) => {
+        if (highlight.row >= this.nRows || highlight.col >= this.nCols) {
+          return;
+        }
+        const pulse = 0.9 + 0.1 * Math.sin((now - this.startTime) / 700 + index * 0.8);
+        const intensity = (highlight.intensity != null ? highlight.intensity : 1) * pulse;
+        this.addToMatrix(matrix, highlight.row, highlight.col, highlight.color, intensity);
+      });
+    }
 
     // Starlight layer
     this.stars.forEach((star) => {

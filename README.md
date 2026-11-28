@@ -289,6 +289,9 @@ Available from the tray menu under **Layered effects**:
 - **Starlight + Reactive + Ripple**
 - **Starlight + Reactive**
 - **Starlight + Ripple**
+- **Chroma: Breathing + Starlight + Reactive + Ripple**
+- **League of Legends (QWERDF)** – QWER in teal, D/F in gold, over a violet
+  breathing base with icy starlight, white reactive flashes and violet ripples.
 
 Each combination can run at slow, medium or fast speed.
 
