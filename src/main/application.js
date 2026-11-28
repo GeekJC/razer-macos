@@ -301,14 +301,16 @@ export class Application {
           }
         });
       }
-      this.refreshTray();
+      this.refreshTray(false);
     });
 
     this.refreshTray(true);
   }
 
   refreshTray(withDeviceRefresh) {
-    const refresh = withDeviceRefresh ? this.razerApplication.refresh() : Promise.resolve(true);
+    // Only a real device refresh re-applies the "on start" state. Opening the
+    // tray menu must not reset the effect the user just selected.
+    const refresh = withDeviceRefresh ? this.razerApplication.refresh(true) : Promise.resolve(true);
     refresh.then(() => {
       const contextMenu = Menu.buildFromTemplate(getMenuFor(this));
       this.tray.setContextMenu(contextMenu);

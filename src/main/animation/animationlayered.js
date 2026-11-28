@@ -28,6 +28,9 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
       // fraction of stars which become moving meteors with a fading trail
       meteorChance: 0.0,
       meteorTrail: 3,
+      // brightness multipliers so overlays can stand out from the starfield
+      starBrightness: 1.0,
+      meteorBrightness: 1.0,
       // reactive key flash and, unless rippleColor is set, the ripple rings
       accentColor: [0xff, 0xff, 0xff],
       rippleColor: null,
@@ -95,9 +98,9 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         starLifeMs: 1700,
         starDensity: 0.075,
         rippleSpeed: 18,
-        rippleWidth: 2.0,
-        rippleLifeMs: 1250,
-        reactiveDecayMs: 330,
+        rippleWidth: 2.4,
+        rippleLifeMs: 1400,
+        reactiveDecayMs: 400,
         breathingPeriodMs: 4000,
       },
       fast: {
@@ -217,12 +220,13 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
 
     const isMeteor = Math.random() < this.options.meteorChance;
     const direction = isMeteor ? this.randomDirection() : [0, 0];
+    const brightness = isMeteor ? this.options.meteorBrightness : this.options.starBrightness;
 
     this.stars.push({
       row: key[0],
       col: key[1],
       color,
-      peak: isMeteor ? Math.max(peak, 0.85) : peak,
+      peak: (isMeteor ? Math.max(peak, 0.85) : peak) * brightness,
       startTime: now,
       duration: this.speed.starLifeMs * (isMeteor ? 0.55 + Math.random() * 0.35 : 0.75 + Math.random() * 0.5),
       meteor: isMeteor,

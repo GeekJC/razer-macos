@@ -323,11 +323,13 @@ function getFeatureLayered(application, device, feature) {
   const lolOptions = {
     layers: ['starlight', 'reactive', 'ripple', 'highlights'],
     starlightColors: ['random'],
-    // a denser starfield replaces the old breathing background
-    starlightDensity: 0.35,
-    // roughly half of the stars become moving meteor streaks
-    meteorChance: 0.45,
-    meteorTrail: 3,
+    // starfield background: frequent enough to feel alive, dim enough that
+    // reactive flashes and ripples stay clearly visible on top
+    starlightDensity: 0.16,
+    meteorChance: 0.3,
+    meteorTrail: 2,
+    starBrightness: 0.55,
+    meteorBrightness: 0.8,
     accentColor: [0xff, 0xff, 0xff],
     rippleColor: [0x78, 0x28, 0xff],
     highlights: lolHighlights,
