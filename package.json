@@ -58,7 +58,7 @@
   },
   "gypfile": true,
   "build": {
-    "appId": "com.electron.razer-macos",
+    "appId": "com.electron.razer-macos.layered",
     "productName": "Razer macOS",
     "nodeGypRebuild": false,
     "directories": {
@@ -93,7 +93,8 @@
       "darwin"
     ],
     "arches": [
-      "x64", "arm64"
+      "x64",
+      "arm64"
     ]
   }
 }

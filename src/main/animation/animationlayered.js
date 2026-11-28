@@ -23,6 +23,11 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
       speed: 'medium',
       // one or more colors, 'random' picks a random color for every star
       starlightColors: [[0xff, 0xff, 0xff]],
+      // optional absolute density override (stars per key)
+      starlightDensity: null,
+      // fraction of stars which become moving meteors with a fading trail
+      meteorChance: 0.0,
+      meteorTrail: 3,
       // reactive key flash and, unless rippleColor is set, the ripple rings
       accentColor: [0xff, 0xff, 0xff],
       rippleColor: null,
@@ -72,6 +77,7 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
         this.keyPositions.push([row, col]);
       }
     });
+
   }
 
   getSpeedConfiguration(speed) {
@@ -172,7 +178,10 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     const now = Date.now();
 
     if (this.hasLayer('reactive')) {
-      this.flashes.set(row + ':' + col, now);
+      this.flashes.set(row + ':' + col, {
+        startTime: now,
+        color: this.options.accentColor,
+      });
     }
 
     if (this.hasLayer('ripple')) {
@@ -206,14 +215,38 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     // Slight brightness variation makes the stars look less uniform.
     const peak = 0.65 + Math.random() * 0.35;
 
+    const isMeteor = Math.random() < this.options.meteorChance;
+    const direction = isMeteor ? this.randomDirection() : [0, 0];
+
     this.stars.push({
       row: key[0],
       col: key[1],
       color,
-      peak,
+      peak: isMeteor ? Math.max(peak, 0.85) : peak,
       startTime: now,
-      duration: this.speed.starLifeMs * (0.75 + Math.random() * 0.5),
+      duration: this.speed.starLifeMs * (isMeteor ? 0.55 + Math.random() * 0.35 : 0.75 + Math.random() * 0.5),
+      meteor: isMeteor,
+      directionRow: direction[0],
+      directionCol: direction[1],
+      // keys per second
+      meteorSpeed: 2.5 + Math.random() * 3.5,
+      trail: isMeteor ? this.options.meteorTrail : 0,
     });
+  }
+
+  randomDirection() {
+    // Mostly diagonal/horizontal streaks, avoiding straight vertical drops.
+    const directions = [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ];
+    return directions[Math.floor(Math.random() * directions.length)];
   }
 
   randomColor() {
@@ -262,7 +295,10 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     this.lastTick = now;
 
     // --- starlight -------------------------------------------------------
-    const maxStars = Math.max(1, Math.round(this.keyPositions.length * this.speed.starDensity));
+    const starDensity = this.options.starlightDensity != null
+      ? this.options.starlightDensity
+      : this.speed.starDensity;
+    const maxStars = Math.max(1, Math.round(this.keyPositions.length * starDensity));
     if (this.hasLayer('starlight')) {
       this.stars = this.stars.filter((star) => star.startTime + star.duration > now);
 
@@ -281,8 +317,8 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
     // --- reactive --------------------------------------------------------
     if (this.hasLayer('reactive')) {
       const flashLifetime = this.speed.reactiveDecayMs * 4;
-      this.flashes.forEach((startTime, key) => {
-        if (startTime + flashLifetime < now) {
+      this.flashes.forEach((flash, key) => {
+        if (flash.startTime + flashLifetime < now) {
           this.flashes.delete(key);
         }
       });
@@ -290,8 +326,8 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
       // Rows with a recently pressed key are sent first so the reactive fade
       // looks smooth instead of stepping once per matrix rotation.
       const urgentRows = new Set();
-      this.flashes.forEach((startTime, key) => {
-        if (now - startTime < this.speed.reactiveDecayMs * 3) {
+      this.flashes.forEach((flash, key) => {
+        if (now - flash.startTime < this.speed.reactiveDecayMs * 3) {
           urgentRows.add(Number(key.split(':')[0]));
         }
       });
@@ -345,20 +381,38 @@ export class RazerAnimationLayered extends RazerDeviceAnimation {
       });
     }
 
-    // Starlight layer
+    // Starlight layer (single twinkling stars and meteor streaks)
     this.stars.forEach((star) => {
       const progress = (now - star.startTime) / star.duration;
       const intensity = RazerAnimationLayered.starEnvelope(progress) * star.peak;
-      this.addToMatrix(matrix, star.row, star.col, star.color, intensity);
+
+      if (!star.meteor) {
+        this.addToMatrix(matrix, star.row, star.col, star.color, intensity);
+        return;
+      }
+
+      const ageSeconds = (now - star.startTime) / 1000;
+      const headRow = star.row + star.directionRow * star.meteorSpeed * ageSeconds;
+      const headCol = star.col + star.directionCol * star.meteorSpeed * ageSeconds;
+
+      for (let i = 0; i <= star.trail; i++) {
+        const row = Math.round(headRow - star.directionRow * i);
+        const col = Math.round(headCol - star.directionCol * i);
+        if (row < 0 || row >= this.nRows || col < 0 || col >= this.nCols) {
+          continue;
+        }
+        const tailFade = Math.pow(0.55, i);
+        this.addToMatrix(matrix, row, col, star.color, intensity * tailFade);
+      }
     });
 
     // Reactive layer: pressed keys fade out exponentially
     if (this.hasLayer('reactive')) {
-      this.flashes.forEach((startTime, key) => {
+      this.flashes.forEach((flash, key) => {
         const [row, col] = key.split(':').map(Number);
-        const age = now - startTime;
+        const age = now - flash.startTime;
         const intensity = Math.exp(-age / this.speed.reactiveDecayMs);
-        this.addToMatrix(matrix, row, col, this.options.accentColor, intensity);
+        this.addToMatrix(matrix, row, col, flash.color, intensity);
       });
     }
 

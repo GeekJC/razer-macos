@@ -290,8 +290,10 @@ Available from the tray menu under **Layered effects**:
 - **Starlight + Reactive**
 - **Starlight + Ripple**
 - **Chroma: Breathing + Starlight + Reactive + Ripple**
-- **League of Legends (QWERDF)** – QWER in teal, D/F in gold, over a violet
-  breathing base with icy starlight, white reactive flashes and violet ripples.
+- **League of Legends (QWERDF)** – a dense random-colored starlight starfield
+  with moving meteor streaks, QWER highlighted in teal and D/F in gold, white
+  reactive flashes and violet ripples. Pressing any key flashes it white so the
+  feedback is always visible.
 
 Each combination can run at slow, medium or fast speed.
 
@@ -339,3 +341,21 @@ NODE_OPTIONS=--openssl-legacy-provider node_modules/.bin/electron-builder --dir
 ```
 
 The packaged app is written to `dist/mac-arm64/Razer macOS.app`.
+
+### Keeping the Accessibility grant across rebuilds
+
+macOS ties an Accessibility grant to the app's code signature, so an ad-hoc
+signed build asks for permission again after every rebuild. Sign the packaged
+app with a stable local identity instead:
+
+```bash
+SIGN_DIR="$HOME/Library/Application Support/razer-macos-signing"
+security unlock-keychain -p razer "$SIGN_DIR/razer-signing.keychain-db"
+codesign --force --deep --sign "Razer macOS Local Signing" \
+  --keychain "$SIGN_DIR/razer-signing.keychain-db" \
+  "dist/mac-arm64/Razer macOS.app"
+```
+
+The identity lives outside the repository, in a dedicated keychain. Once the app
+has been granted Accessibility with that signature, future rebuilds signed with
+the same identity keep the grant.

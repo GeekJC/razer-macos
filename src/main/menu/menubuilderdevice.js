@@ -1,6 +1,7 @@
 import { FeatureIdentifier } from '../feature/featureidentifier';
 import { RazerDeviceType } from '../device/razerdevicetype';
 import { KEY_MAPPING_6X22 } from '../animation/keymapping';
+import { isAccessibilityTrusted } from '../animation/keyhook';
 
 export function getDeviceMenuFor(application, razerDevice) {
   let deviceMenu = [
@@ -287,6 +288,9 @@ function getFeatureLayered(application, device, feature) {
         label: speedLabel(speed),
         click() {
           device.setLayeredEffect(feature.configuration, Object.assign({ speed: speed }, options));
+          if (!isAccessibilityTrusted() && application.showAccessibilityHelp != null) {
+            application.showAccessibilityHelp();
+          }
         },
       })),
     };
@@ -317,13 +321,15 @@ function getFeatureLayered(application, device, feature) {
   });
 
   const lolOptions = {
-    layers: ['breathing', 'starlight', 'reactive', 'ripple', 'highlights'],
-    starlightColors: [[0x78, 0xdc, 0xff], [0xbe, 0x5a, 0xff]],
+    layers: ['starlight', 'reactive', 'ripple', 'highlights'],
+    starlightColors: ['random'],
+    // a denser starfield replaces the old breathing background
+    starlightDensity: 0.35,
+    // roughly half of the stars become moving meteor streaks
+    meteorChance: 0.45,
+    meteorTrail: 3,
     accentColor: [0xff, 0xff, 0xff],
     rippleColor: [0x78, 0x28, 0xff],
-    breathingColor: [0x50, 0x1e, 0x96],
-    breathingMin: 0.1,
-    breathingMax: 0.4,
     highlights: lolHighlights,
   };
 
@@ -344,12 +350,21 @@ function getFeatureLayered(application, device, feature) {
       layeredItem('League of Legends (QWERDF)', lolOptions),
       { type: 'separator' },
       {
-        label: 'LoL: QWER teal, D/F gold',
+        label: 'LoL: random starlight + meteors, QWER teal, D/F gold',
         enabled: false,
       },
       {
         label: 'Other profiles use custom color 1 (starlight/breathing) and 2 (ripple)',
         enabled: false,
+      },
+      { type: 'separator' },
+      {
+        label: isAccessibilityTrusted()
+          ? 'Key listening: enabled'
+          : 'Key listening: needs Accessibility permission…',
+        click() {
+          application.showAccessibilityHelp();
+        },
       },
     ],
   };

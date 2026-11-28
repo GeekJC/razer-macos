@@ -1,7 +1,8 @@
 import { RazerApplication } from './razerapplication';
-import { app, dialog, BrowserWindow, ipcMain, Menu, nativeTheme, Tray, powerMonitor } from 'electron';
+import { app, dialog, shell, BrowserWindow, ipcMain, Menu, nativeTheme, Tray, powerMonitor } from 'electron';
 import path from 'path';
 import { getMenuFor } from './menu/menubuilder';
+import { debugLog, isAccessibilityTrusted, requestAccessibility } from './animation/keyhook';
 
 const version = require('../../package.json').version;
 
@@ -25,6 +26,7 @@ export class Application {
 
     // Init the main application
     this.razerApplication = new RazerApplication();
+    debugLog('app started, accessibility=' + isAccessibilityTrusted());
   }
 
   initListeners() {
@@ -318,6 +320,36 @@ export class Application {
     return this.dialog.showMessageBox({
       buttons: ['Yes', 'No'], message: message,
     });
+  }
+
+  showAccessibilityHelp() {
+    if (isAccessibilityTrusted()) {
+      return this.dialog.showMessageBox({
+        message: 'Key listening is enabled',
+        detail:
+          'Reactive and ripple layers can receive key presses. ' +
+          'If they still do not react, select the effect again from the tray menu.',
+      });
+    }
+
+    requestAccessibility();
+    return this.dialog
+      .showMessageBox({
+        message: 'Accessibility access is needed for key effects',
+        detail:
+          'Reactive and ripple need to listen for key presses.\n\n' +
+          'Open System Settings → Privacy & Security → Accessibility, enable "Razer macOS", ' +
+          'then return to the app. The effect will start reacting automatically once access is granted.',
+        buttons: ['Open System Settings', 'Later'],
+        defaultId: 0,
+      })
+      .then((result) => {
+        if (result.response === 0) {
+          shell.openExternal(
+            'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
+          );
+        }
+      });
   }
 
   showView(args) {
